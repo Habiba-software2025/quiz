@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Quiz</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#2d3436;
+    background:linear-gradient(135deg,#667eea,#764ba2)}
+  .card{background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(0,0,0,.25);
+    width:100%;max-width:620px;padding:32px 36px;text-align:center}
+  h1{margin:0 0 6px;font-size:40px;color:#6c5ce7}
+  h2{margin:0 0 10px;font-size:24px}
+  .muted{color:#b2bec3;margin:0 0 6px}
+  .orange{color:#fda43c;font-weight:700;margin:0 0 24px}
+  input{width:100%;padding:12px;font-size:18px;text-align:center;border:2px solid #a29bfe;
+    border-radius:14px;background:#f1f0ff;color:#2d3436;outline:none;margin:8px 0 20px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:16px;padding:13px 20px;width:100%;
+    font-size:17px;font-weight:700;color:#fff;background:#6c5ce7;transition:filter .15s}
+  button:hover{filter:brightness(.9)}
+  .opt{background:#f1f0ff;color:#2d3436;font-weight:500;text-align:left;margin-bottom:10px}
+  .opt.ok{background:#00b894;color:#fff}
+  .opt.bad{background:#e17055;color:#fff}
+  .grey{background:#b2bec3}
+  .top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+  .top .c{color:#6c5ce7}.top .s{color:#00b894}
+  .bar{height:10px;background:#f1f0ff;border-radius:10px;overflow:hidden;margin-bottom:22px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#a29bfe,#6c5ce7);transition:width .3s}
+  .q{font-size:20px;font-weight:700;margin:0 0 18px;min-height:56px}
+  .big{font-size:56px;font-weight:800;margin:6px 0 0}
+  .row{display:flex;justify-content:space-between;padding:8px 14px;border-radius:8px;text-align:left}
+  .row:nth-child(odd){background:#f1f0ff}
+  .row b{color:#6c5ce7}
+  .rank{margin:18px 0 6px;color:#6c5ce7;font-size:18px;font-weight:700}
+  .gap{height:10px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div id="start">
+    <h1>Java Quiz</h1>
+    <p class="muted">Test your Java knowledge</p>
+    <p class="orange"><span id="count">10</span> questions</p>
+    <b>Enter your name</b>
+    <input id="name" maxlength="30" placeholder="Your name" autocomplete="off">
+    <button id="startBtn">Start Quiz</button>
+  </div>
+
+  <div id="quiz" class="hide">
+    <div class="top"><span class="c" id="counter"></span><span class="s" id="score"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="q" id="question"></p>
+    <div id="options"></div>
+    <div class="gap"></div>
+    <button id="next" class="grey">Next</button>
+  </div>
+
+  <div id="result" class="hide">
+    <h2 id="msg"></h2>
+    <div class="big" id="final"></div>
+    <div id="percent" style="font-size:20px;font-weight:700"></div>
+    <div class="rank">Top Scores</div>
+    <div id="board"></div>
+    <div class="gap"></div><div class="gap"></div>
+    <button id="again">Try Again</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  ["Which keyword creates an object in Java?", ["new","make","create","object"], 0],
+  ["Which of these is NOT a primitive type?", ["int","String","boolean","double"], 1],
+  ["What does JVM stand for?", ["Java Virtual Machine","Java Variable Method","Java Visual Mode","Java Version Manager"], 0],
+  ["Which symbol ends a statement in Java?", [";",":",".",","], 0],
+  ["Which loop always runs at least once?", ["for","while","do-while","foreach"], 2],
+  ["Which keyword is used for inheritance?", ["implements","extends","inherits","super"], 1],
+  ["What is the default value of an int field?", ["0","null","1","undefined"], 0],
+  ["Which collection does NOT allow duplicates?", ["List","Set","ArrayList","Queue"], 1],
+  ["Which method is the entry point of a Java program?", ["start()","run()","main()","init()"], 2],
+  ["Which access modifier is the most restrictive?", ["public","protected","private","default"], 2]
+];
+
+const $ = id => document.getElementById(id);
+const show = id => ["start","quiz","result"].forEach(s => $(s).classList.toggle("hide", s !== id));
+const KEY = "javaQuizResults";
+let name = "", qs = [], cur = 0, score = 0, answered = false;
+
+$("count").textContent = QUESTIONS.length;
+
+function loadResults() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; }
+}
+function saveResult(r) {
+  try { const all = loadResults(); all.push(r); localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
+}
+
+function start() {
+  name = $("name").value.trim();
+  if (!name) { alert("Please enter your name"); return; }
+  qs = QUESTIONS.map(q => q).sort(() => Math.random() - 0.5);
+  cur = 0; score = 0;
+  show("quiz");
+  showQuestion();
+}
+
+function showQuestion() {
+  const [text, opts, correct] = qs[cur];
+  answered = false;
+  $("counter").textContent = "Question " + (cur + 1) + " of " + qs.length;
+  $("score").textContent = "Score: " + score;
+  $("bar").style.width = (cur / qs.length * 100) + "%";
+  $("question").textContent = text;
+  const box = $("options");
+  box.innerHTML = "";
+  opts.forEach((o, i) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = "ABCD"[i] + ")  " + o;
+    b.onclick = () => choose(i, b);
+    box.appendChild(b);
+  });
+  $("next").className = "grey";
+  $("next").textContent = cur === qs.length - 1 ? "Finish" : "Next";
+}
+
+function choose(i, btn) {
+  if (answered) return;
+  answered = true;
+  const correct = qs[cur][2];
+  const buttons = $("options").children;
+  if (i === correct) score++; else btn.classList.add("bad");
+  buttons[correct].classList.add("ok");
+  $("score").textContent = "Score: " + score;
+  $("next").className = "";
+}
+
+function next() {
+  if (!answered) { alert("Please choose an answer first"); return; }
+  cur++;
+  if (cur < qs.length) showQuestion(); else finish();
+}
+
+function finish() {
+  saveResult({ name, score, total: qs.length });
+  const pct = Math.round(score * 100 / qs.length);
+  const color = pct >= 80 ? "#00b894" : pct >= 50 ? "#fda43c" : "#e17055";
+  $("msg").textContent = (pct >= 80 ? "Excellent work, " : pct >= 50 ? "Good job, " : "Keep practicing, ") + name + "!";
+  $("final").textContent = score + " / " + qs.length;
+  $("final").style.color = color;
+  $("percent").textContent = pct + "%";
+  $("percent").style.color = color;
+  const top = loadResults()
+    .sort((a, b) => b.score / b.total - a.score / a.total)
+    .slice(0, 5);
+  const board = $("board");
+  board.innerHTML = "";
+  top.forEach((r, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const n = document.createElement("span");
+    n.textContent = (i + 1) + ".  " + r.name;
+    const s = document.createElement("b");
+    s.textContent = r.score + " / " + r.total;
+    row.append(n, s);
+    board.appendChild(row);
+  });
+  show("result");
+}
+
+$("startBtn").onclick = start;
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+$("next").onclick = next;
+$("again").onclick = () => { $("name").value = ""; show("start"); };
+</script>
+</body>
+</html>
